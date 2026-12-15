@@ -38,6 +38,21 @@ object AppViewModelProvider {
         }
 
         initializer {
+            TodayViewModel(
+                petCareApplication().container.petRepository,
+                petCareApplication().container.careTaskRepository,
+                petCareApplication().container.careLogRepository
+            )
+        }
+
+        initializer {
+            CareHistoryViewModel(
+                petCareApplication().container.petRepository,
+                petCareApplication().container.careLogRepository
+            )
+        }
+
+        initializer {
             BreedViewModel(
                 petCareApplication().container.breedRepository
             )
