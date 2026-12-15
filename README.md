@@ -77,6 +77,15 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 |---|---|---|---|---|
 | ![](docs/screenshots/09-pet-list-guide-button.png) | ![](docs/screenshots/10-breed-start.png) | ![](docs/screenshots/11-breed-results.png) | ![](docs/screenshots/12-breed-no-match.png) | ![](docs/screenshots/13-breed-error.png) |
 
+### Reminders (Maria)
+
+- Each care task has a "Remind me" switch and a time (default 09:00) on its form.
+- The reminder fires around that time on the task's due date. If the task is still not done, it fires again once a day at the same time until it is marked done. Saving a task after its time has passed never fires a reminder straight away.
+- **Timing is approximate.** WorkManager runs the reminder at or after the chosen time; Android can delay it by a few minutes (Doze, battery saver). The app does not use exact alarms.
+- Saving, editing, deleting, completing or un-completing a task reschedules its reminder from what is stored. WorkManager keeps one unique piece of work per task, so there are never duplicate reminders, and a repeat reminder replaces the earlier notification instead of stacking.
+- Android 13+: the notification permission is requested when the switch is turned on. If it is denied, the reminder is still saved and the form says notifications are off, with a button to the app's notification settings. The worker checks the permission before posting.
+- Tapping a notification opens Today's care.
+
 ## Technical design
 
 - **UI:** Jetpack Compose with Material 3. Each screen is a stateless composable that receives a UI state and callbacks; a small `Route` composable connects it to its ViewModel.
@@ -85,7 +94,7 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 - **Local storage:** Room (`pets` and `care_tasks` tables, version 2 with a migration) behind `PetRepository` and `CareTaskRepository`. Reads are `Flow`s, writes are `suspend` functions.
 - **Network:** Retrofit `DogApiService` behind `BreedRepository`, which maps `BreedDto` to `Breed`.
 - **Dependencies:** a small `AppContainer` built in `PetCareApplication` creates the database and repositories once; `AppViewModelProvider` builds the ViewModels.
-- **Background work:** none yet. Reminders will use WorkManager (approximate timing, unique work per task).
+- **Background work:** WorkManager. One unique `OneTimeWorkRequest` per task (`reminder-<taskId>`); `ReminderWorker` re-reads the task before notifying. See "Reminders" above.
 
 Data flow for "Save pet": the screen calls `onSave()` → `PetFormViewModel` validates and calls `PetRepository.savePet()` in `viewModelScope` → `PetDao.upsert()` writes to Room → Room's `Flow` emits the new list → `PetListViewModel` maps it to `PetListUiState` → Compose redraws.
 

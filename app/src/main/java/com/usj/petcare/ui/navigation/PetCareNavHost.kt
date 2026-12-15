@@ -1,6 +1,7 @@
 package com.usj.petcare.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -38,7 +39,7 @@ object PetCareDestinations {
 }
 
 @Composable
-fun PetCareNavHost(navController: NavHostController) {
+fun PetCareNavHost(navController: NavHostController, openToday: Boolean = false) {
     val petIdArgument = listOf(
         navArgument(PetCareDestinations.PET_ID_ARG) {
             type = NavType.LongType
@@ -160,5 +161,10 @@ fun PetCareNavHost(navController: NavHostController) {
                 }
             )
         }
+    }
+
+    // Opened from a reminder notification: show Today's care on top of "My pets".
+    LaunchedEffect(openToday) {
+        if (openToday) navController.navigate(PetCareDestinations.TODAY)
     }
 }

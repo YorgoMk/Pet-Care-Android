@@ -2,13 +2,17 @@ package com.usj.petcare.data.repository
 
 import com.usj.petcare.data.local.dao.CareTaskDao
 import com.usj.petcare.data.local.entity.toEntity
+import com.usj.petcare.data.reminders.ReminderSync
 import com.usj.petcare.model.CareSchedule
 import com.usj.petcare.model.CareTask
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class CareTaskRepository(private val dao: CareTaskDao) {
+class CareTaskRepository(
+    private val dao: CareTaskDao,
+    private val reminders: ReminderSync = ReminderSync.None
+) {
 
     fun observeTasksForPet(petId: Long): Flow<List<CareTask>> =
         dao.observeForPet(petId).map { rows -> rows.map { it.toDomain() } }
@@ -29,8 +33,13 @@ class CareTaskRepository(private val dao: CareTaskDao) {
             existing!!.nextDueDate
         }
         val rowId = dao.upsert(task.copy(nextDueDate = nextDue).toEntity())
-        return if (rowId == -1L) task.id else rowId
+        val id = if (rowId == -1L) task.id else rowId
+        reminders.refresh(id)
+        return id
     }
 
-    suspend fun deleteTask(id: Long) = dao.deleteById(id)
+    suspend fun deleteTask(id: Long) {
+        dao.deleteById(id)
+        reminders.refresh(id)
+    }
 }

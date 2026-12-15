@@ -1,6 +1,7 @@
 package com.usj.petcare.model
 
 import java.time.LocalDate
+import java.time.LocalTime
 
 data class CareTask(
     val id: Long = 0,
@@ -10,7 +11,9 @@ data class CareTask(
     val repeat: RepeatRule,
     val startDate: LocalDate,
     val nextDueDate: LocalDate,
-    val notes: String = ""
+    val notes: String = "",
+    /** Time of day to be reminded on each due date; null means no reminder. */
+    val reminderTime: LocalTime? = null
 )
 
 enum class CareCategory(val label: String, val emoji: String) {

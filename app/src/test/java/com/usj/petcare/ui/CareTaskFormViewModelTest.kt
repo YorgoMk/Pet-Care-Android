@@ -10,6 +10,7 @@ import com.usj.petcare.model.RepeatUnit
 import com.usj.petcare.ui.navigation.PetCareDestinations
 import com.usj.petcare.ui.view_model.CareTaskFormViewModel
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -100,5 +101,32 @@ class CareTaskFormViewModelTest {
         vm.delete()
         assertTrue(vm.uiState.value.isDeleted)
         assertNull(repository.getTask(id))
+    }
+
+    @Test
+    fun reminderIsSavedOnlyWhenSwitchedOn() = runTest {
+        val vm = CareTaskFormViewModel(handle(), repository) { today }
+        assertFalse(vm.uiState.value.reminderEnabled)
+        vm.onTitleChange("Dinner")
+        vm.onReminderEnabledChange(true)
+        vm.onReminderTimeChange(LocalTime.of(18, 30, 15))
+        vm.save()
+        assertEquals(LocalTime.of(18, 30), repository.observeTasksForPet(7).first().single().reminderTime)
+    }
+
+    @Test
+    fun editLoadsTheReminderAndSwitchingOffClearsIt() = runTest {
+        val id = repository.saveTask(
+            CareTask(0, 7, "Pill", CareCategory.MEDICATION, RepeatRule(1, RepeatUnit.DAY), today, today,
+                reminderTime = LocalTime.of(8, 15)),
+            today
+        )
+        val vm = CareTaskFormViewModel(handle(id), repository) { today }
+        assertTrue(vm.uiState.value.reminderEnabled)
+        assertEquals(LocalTime.of(8, 15), vm.uiState.value.reminderTime)
+
+        vm.onReminderEnabledChange(false)
+        vm.save()
+        assertNull(repository.getTask(id)!!.reminderTime)
     }
 }

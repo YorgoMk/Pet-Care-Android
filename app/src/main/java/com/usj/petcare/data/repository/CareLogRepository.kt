@@ -3,6 +3,7 @@ package com.usj.petcare.data.repository
 import com.usj.petcare.data.local.dao.CareLogDao
 import com.usj.petcare.data.local.dao.CareTaskDao
 import com.usj.petcare.data.local.entity.toEntity
+import com.usj.petcare.data.reminders.ReminderSync
 import com.usj.petcare.model.CareLog
 import com.usj.petcare.model.CareSchedule
 import java.time.LocalDate
@@ -27,7 +28,8 @@ sealed interface CompletionResult {
 class CareLogRepository(
     private val logDao: CareLogDao,
     private val taskDao: CareTaskDao,
-    private val zone: ZoneId = ZoneId.systemDefault()
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val reminders: ReminderSync = ReminderSync.None
 ) {
     fun observeLogs(): Flow<List<CareLog>> =
         logDao.observeAll().map { rows -> rows.map { it.toDomain(zone) } }
@@ -51,6 +53,7 @@ class CareLogRepository(
         )
         val nextDue = CareSchedule.firstAfter(task.startDate, task.repeat, today)
         val logId = logDao.logAndAdvance(log.toEntity(zone), task.id, nextDue.toEpochDay())
+        reminders.refresh(task.id)
         return if (logId == null) CompletionResult.AlreadyDone else CompletionResult.Done(logId, task.title)
     }
 
@@ -58,5 +61,6 @@ class CareLogRepository(
     suspend fun undoCompletion(logId: Long) {
         val log = logDao.getById(logId) ?: return
         logDao.undo(log)
+        log.taskId?.let { reminders.refresh(it) }
     }
 }

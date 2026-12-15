@@ -11,6 +11,7 @@ import com.usj.petcare.model.RepeatRule
 import com.usj.petcare.model.RepeatUnit
 import com.usj.petcare.ui.navigation.PetCareDestinations
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,8 @@ data class CareTaskFormUiState(
     val unit: RepeatUnit = RepeatUnit.DAY,
     val startDate: LocalDate = LocalDate.now(),
     val notes: String = "",
+    val reminderEnabled: Boolean = false,
+    val reminderTime: LocalTime = DEFAULT_REMINDER_TIME,
     val errors: CareTaskFormErrors = CareTaskFormErrors(),
     val isEditing: Boolean = false,
     val isLoading: Boolean = false,
@@ -37,6 +40,10 @@ data class CareTaskFormUiState(
 
     fun previewNextDue(today: LocalDate): LocalDate? =
         repeatRule?.let { CareSchedule.firstOnOrAfter(startDate, it, today) }
+
+    companion object {
+        val DEFAULT_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
+    }
 }
 
 class CareTaskFormViewModel(
@@ -68,6 +75,8 @@ class CareTaskFormViewModel(
                     unit = task.repeat.unit,
                     startDate = task.startDate,
                     notes = task.notes,
+                    reminderEnabled = task.reminderTime != null,
+                    reminderTime = task.reminderTime ?: CareTaskFormUiState.DEFAULT_REMINDER_TIME,
                     isLoading = false
                 )
             }
@@ -88,6 +97,11 @@ class CareTaskFormViewModel(
 
     fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
 
+    fun onReminderEnabledChange(value: Boolean) = _uiState.update { it.copy(reminderEnabled = value) }
+
+    fun onReminderTimeChange(value: LocalTime) =
+        _uiState.update { it.copy(reminderTime = value.withSecond(0).withNano(0)) }
+
     fun save() {
         val state = _uiState.value
         val errors = CareTaskValidator.validate(state.title, state.intervalText)
@@ -104,7 +118,8 @@ class CareTaskFormViewModel(
             repeat = rule,
             startDate = state.startDate,
             nextDueDate = state.startDate,
-            notes = state.notes.trim()
+            notes = state.notes.trim(),
+            reminderTime = if (state.reminderEnabled) state.reminderTime else null
         )
         viewModelScope.launch {
             repository.saveTask(task, today())
