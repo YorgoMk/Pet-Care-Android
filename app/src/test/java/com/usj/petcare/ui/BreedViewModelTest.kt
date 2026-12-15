@@ -1,10 +1,12 @@
 package com.usj.petcare.ui
 
+import com.google.gson.JsonSyntaxException
 import com.usj.petcare.data.remote.dto.BreedDto
 import com.usj.petcare.data.repository.BreedRepository
 import com.usj.petcare.fakes.FakeDogApiService
 import com.usj.petcare.ui.view_model.BreedViewModel
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -96,5 +98,45 @@ class BreedViewModelTest {
         api.error = httpError(503)
         viewModel.searchBreeds("beagle")
         assertTrue(viewModel.uiState.value.error!!.contains("503"))
+    }
+
+    @Test
+    fun timeoutIsTreatedLikeNoConnection() = runTest {
+        api.error = SocketTimeoutException("timeout")
+        viewModel.searchBreeds("beagle")
+        assertTrue(viewModel.uiState.value.error!!.startsWith("No internet connection"))
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun malformedResponseShowsAGenericErrorInsteadOfCrashing() = runTest {
+        api.error = JsonSyntaxException("Expected BEGIN_ARRAY but was STRING")
+        viewModel.searchBreeds("beagle")
+        assertEquals("Something went wrong. Please try again.", viewModel.uiState.value.error)
+        assertTrue(viewModel.uiState.value.breeds.isEmpty())
+    }
+
+    @Test
+    fun rateLimitShowsTheStatusCode() = runTest {
+        api.error = httpError(429)
+        viewModel.searchBreeds("beagle")
+        assertEquals("The breed search failed (error 429). Please try again.", viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun forbiddenKeyIsExplainedLikeARejectedOne() = runTest {
+        api.error = httpError(403)
+        viewModel.searchBreeds("beagle")
+        assertTrue(viewModel.uiState.value.error!!.contains("DOG_API_KEY"))
+    }
+
+    @Test
+    fun aNewSearchAfterAnErrorClearsIt() = runTest {
+        api.error = httpError(500)
+        viewModel.searchBreeds("beagle")
+        api.error = null
+        viewModel.searchBreeds("beagle")
+        assertNull(viewModel.uiState.value.error)
+        assertEquals(listOf("Beagle"), viewModel.uiState.value.breeds.map { it.name })
     }
 }

@@ -33,7 +33,8 @@ object AppViewModelProvider {
         initializer {
             CareTaskFormViewModel(
                 createSavedStateHandle(),
-                petCareApplication().container.careTaskRepository
+                petCareApplication().container.careTaskRepository,
+                reminderSettings = petCareApplication().container.reminderSettings
             )
         }
 
@@ -49,6 +50,13 @@ object AppViewModelProvider {
             CareHistoryViewModel(
                 petCareApplication().container.petRepository,
                 petCareApplication().container.careLogRepository
+            )
+        }
+
+        initializer {
+            SettingsViewModel(
+                petCareApplication().container.reminderSettings,
+                petCareApplication().container.reminderSync
             )
         }
 

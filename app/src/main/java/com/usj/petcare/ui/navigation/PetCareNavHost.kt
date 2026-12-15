@@ -11,6 +11,7 @@ import com.usj.petcare.ui.breeds.BreedGuideRoute
 import com.usj.petcare.ui.pets.PetDetailRoute
 import com.usj.petcare.ui.pets.PetFormRoute
 import com.usj.petcare.ui.pets.PetListRoute
+import com.usj.petcare.ui.settings.SettingsRoute
 import com.usj.petcare.ui.tasks.CareTaskFormRoute
 import com.usj.petcare.ui.today.CareHistoryRoute
 import com.usj.petcare.ui.today.TodayRoute
@@ -26,6 +27,7 @@ object PetCareDestinations {
     const val BREED_GUIDE = "breed-guide"
     const val TODAY = "today"
     const val HISTORY = "history"
+    const val SETTINGS = "settings"
     const val TASK_ADD = "pets/{$PET_ID_ARG}/tasks/add"
     const val TASK_EDIT = "pets/{$PET_ID_ARG}/tasks/{$TASK_ID_ARG}"
 
@@ -65,8 +67,15 @@ fun PetCareNavHost(navController: NavHostController, openToday: Boolean = false)
                 },
                 onOpenToday = {
                     navController.navigate(PetCareDestinations.TODAY)
+                },
+                onOpenSettings = {
+                    navController.navigate(PetCareDestinations.SETTINGS)
                 }
             )
+        }
+
+        composable(PetCareDestinations.SETTINGS) {
+            SettingsRoute(onBack = { navController.popBackStack() })
         }
 
         composable(PetCareDestinations.TODAY) {

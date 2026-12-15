@@ -33,22 +33,37 @@ class ReminderNotifier(context: Context) {
      * same task replaces the first instead of stacking up. Returns false if it could not be shown.
      */
     fun show(task: CareTask, petName: String, today: LocalDate): Boolean {
+        val title = if (petName.isBlank()) task.title else "$petName: ${task.title}"
+        return post(
+            id = notificationId(task.id),
+            title = "${task.category.emoji} $title",
+            text = CareSchedule.dueLabel(task.nextDueDate, today)
+        )
+    }
+
+    /** From Settings: checks that notifications really appear on this phone. */
+    fun showTest(): Boolean = post(
+        id = TEST_NOTIFICATION_ID,
+        title = "🐾 Test reminder",
+        text = "Care reminders will look like this."
+    )
+
+    private fun post(id: Int, title: String, text: String): Boolean {
         if (!canNotify()) return false
         ensureChannel()
 
         val openToday = PendingIntent.getActivity(
             appContext,
-            notificationId(task.id),
+            id,
             Intent(appContext, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_OPEN_TODAY, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val title = if (petName.isBlank()) task.title else "$petName: ${task.title}"
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("${task.category.emoji} $title")
-            .setContentText(CareSchedule.dueLabel(task.nextDueDate, today))
+            .setContentTitle(title)
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openToday)
@@ -62,7 +77,7 @@ class ReminderNotifier(context: Context) {
         ) {
             return false
         }
-        NotificationManagerCompat.from(appContext).notify(notificationId(task.id), notification)
+        NotificationManagerCompat.from(appContext).notify(id, notification)
         return true
     }
 
@@ -74,6 +89,8 @@ class ReminderNotifier(context: Context) {
 
     companion object {
         const val CHANNEL_ID = "care_reminders"
+        /** Task ids start at 1, so this never replaces a task's notification. */
+        const val TEST_NOTIFICATION_ID = 0
         fun notificationId(taskId: Long): Int = taskId.toInt()
     }
 }
