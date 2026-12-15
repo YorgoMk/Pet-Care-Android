@@ -5,7 +5,7 @@ import androidx.navigation.compose.rememberNavController
 import com.usj.petcare.ui.navigation.PetCareNavHost
 
 @Composable
-fun PetCareApp() {
+fun PetCareApp(openToday: Boolean = false) {
     val navController = rememberNavController()
-    PetCareNavHost(navController = navController)
+    PetCareNavHost(navController = navController, openToday = openToday)
 }

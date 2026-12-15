@@ -2,6 +2,8 @@ package com.usj.petcare.data
 
 import android.content.Context
 import com.usj.petcare.data.local.AppDatabase
+import com.usj.petcare.data.reminders.TaskReminderSync
+import com.usj.petcare.data.reminders.WorkManagerReminderScheduler
 import com.usj.petcare.data.remote.DogApiClient
 import com.usj.petcare.data.repository.BreedRepository
 import com.usj.petcare.data.repository.CareLogRepository
@@ -17,12 +19,16 @@ class AppContainer(context: Context) {
         PetRepository(database.petDao())
     }
 
+    val reminderSync: TaskReminderSync by lazy {
+        TaskReminderSync(database.careTaskDao(), WorkManagerReminderScheduler(context))
+    }
+
     val careTaskRepository: CareTaskRepository by lazy {
-        CareTaskRepository(database.careTaskDao())
+        CareTaskRepository(database.careTaskDao(), reminderSync)
     }
 
     val careLogRepository: CareLogRepository by lazy {
-        CareLogRepository(database.careLogDao(), database.careTaskDao())
+        CareLogRepository(database.careLogDao(), database.careTaskDao(), reminders = reminderSync)
     }
 
     val breedRepository: BreedRepository by lazy {
