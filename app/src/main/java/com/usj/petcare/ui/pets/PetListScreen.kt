@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +52,7 @@ fun PetListRoute(
     onAddPet: () -> Unit,
     onOpenPet: (Long) -> Unit,
     onOpenBreedGuide: () -> Unit,
+    onOpenToday: () -> Unit,
     viewModel: PetListViewModel = viewModel(
         factory = AppViewModelProvider.Factory
     )
@@ -61,7 +63,8 @@ fun PetListRoute(
         uiState = uiState,
         onAddPet = onAddPet,
         onOpenPet = onOpenPet,
-        onOpenBreedGuide = onOpenBreedGuide
+        onOpenBreedGuide = onOpenBreedGuide,
+        onOpenToday = onOpenToday
     )
 }
 
@@ -72,6 +75,7 @@ fun PetListScreen(
     onAddPet: () -> Unit,
     onOpenPet: (Long) -> Unit,
     onOpenBreedGuide: () -> Unit,
+    onOpenToday: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -82,6 +86,15 @@ fun PetListScreen(
                     Text("My pets")
                 },
                 actions = {
+                    IconButton(
+                        onClick = onOpenToday
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Checklist,
+                            contentDescription = "Open Today's care"
+                        )
+                    }
+
                     IconButton(
                         onClick = onOpenBreedGuide
                     ) {
@@ -273,7 +286,8 @@ private fun PetListPreview() {
             ),
             onAddPet = {},
             onOpenPet = {},
-            onOpenBreedGuide = {}
+            onOpenBreedGuide = {},
+            onOpenToday = {}
         )
     }
 }
@@ -286,7 +300,8 @@ private fun PetListEmptyPreview() {
             uiState = PetListUiState.Empty,
             onAddPet = {},
             onOpenPet = {},
-            onOpenBreedGuide = {}
+            onOpenBreedGuide = {},
+            onOpenToday = {}
         )
     }
 }
