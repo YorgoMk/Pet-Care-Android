@@ -11,7 +11,9 @@ Android Development course project · Group 4 · Yorgo Moukarzel and Maria Mouss
 | App setup, navigation, pet profiles | Yorgo | Done |
 | Dog breed guide (API) | Maria | Done |
 | Care tasks and recurrence | Yorgo | Done |
-| Today's care, activity log and reminders | Maria | Next |
+| Today's care and activity history | Maria | Done |
+| Reminders | Maria | Done |
+| Settings | Maria | Next |
 
 A short demo video is in [`docs/demo.mp4`](docs/demo.mp4).
 
@@ -77,6 +79,18 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 |---|---|---|---|---|
 | ![](docs/screenshots/09-pet-list-guide-button.png) | ![](docs/screenshots/10-breed-start.png) | ![](docs/screenshots/11-breed-results.png) | ![](docs/screenshots/12-breed-no-match.png) | ![](docs/screenshots/13-breed-error.png) |
 
+### Today's care and activity history (Maria)
+
+- Opened from the checklist icon on "My pets". It lists every pet's tasks that are due today or overdue, most overdue first, each with a **Done** button.
+- Done saves the completion in a care log and moves the task to its next due date. An overdue task catches up: a daily task missed for a week moves to tomorrow. A bar offers **Undo**, which removes the log entry and puts the task back.
+- Each occurrence can be completed only once: the task is read again before saving, and a unique index on (task, due date) blocks a second entry.
+- **Activity history** (clock icon) groups every completion by day, with the time it was done and "Was due …" for late ones. The log keeps the task's name, so it still reads correctly after a task is renamed or deleted.
+- Stored in a `care_logs` Room table (database version 3), so the history survives closing the app.
+
+| Today's care | Done, with Undo | Activity history |
+|---|---|---|
+| ![](docs/screenshots/17-today.png) | ![](docs/screenshots/18-done-undo.png) | ![](docs/screenshots/19-history.png) |
+
 ### Reminders (Maria)
 
 - Each care task has a "Remind me" switch and a time (default 09:00) on its form.
@@ -86,12 +100,16 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 - Android 13+: the notification permission is requested when the switch is turned on. If it is denied, the reminder is still saved and the form says notifications are off, with a button to the app's notification settings. The worker checks the permission before posting.
 - Tapping a notification opens Today's care.
 
+| Reminder on a task | Notifications turned off | The notification |
+|---|---|---|
+| ![](docs/screenshots/20-task-reminder.png) | ![](docs/screenshots/21-reminder-off.png) | ![](docs/screenshots/22-notification.png) |
+
 ## Technical design
 
 - **UI:** Jetpack Compose with Material 3. Each screen is a stateless composable that receives a UI state and callbacks; a small `Route` composable connects it to its ViewModel.
-- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
+- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `today`, `history`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
 - **State:** one ViewModel per screen, exposing `StateFlow`; work runs in `viewModelScope`.
-- **Local storage:** Room (`pets` and `care_tasks` tables, version 2 with a migration) behind `PetRepository` and `CareTaskRepository`. Reads are `Flow`s, writes are `suspend` functions.
+- **Local storage:** Room (`pets`, `care_tasks` and `care_logs` tables, version 4 with a migration for each step) behind `PetRepository`, `CareTaskRepository` and `CareLogRepository`. Reads are `Flow`s, writes are `suspend` functions.
 - **Network:** Retrofit `DogApiService` behind `BreedRepository`, which maps `BreedDto` to `Breed`.
 - **Dependencies:** a small `AppContainer` built in `PetCareApplication` creates the database and repositories once; `AppViewModelProvider` builds the ViewModels.
 - **Background work:** WorkManager. One unique `OneTimeWorkRequest` per task (`reminder-<taskId>`); `ReminderWorker` re-reads the task before notifying. See "Reminders" above.
@@ -100,21 +118,23 @@ Data flow for "Save pet": the screen calls `onSave()` → `PetFormViewModel` val
 
 ```
 app/src/main/java/com/usj/petcare/
-  model/             Pet, Species, PetAge, Breed, CareTask, CareSchedule
-  data/local/        AppDatabase, PetDao, PetEntity, CareTaskDao, CareTaskEntity
+  model/             Pet, Species, PetAge, Breed, CareTask, CareSchedule, CareLog, ReminderPlanner
+  data/local/        AppDatabase, DAOs and entities for pets, care tasks and care logs
   data/remote/       DogApiService, DogApiClient, BreedDto
-  data/repository/   PetRepository, CareTaskRepository, BreedRepository
+  data/repository/   PetRepository, CareTaskRepository, CareLogRepository, BreedRepository
+  data/reminders/    ReminderWorker, scheduler, sync and notifier
   data/AppContainer.kt
   ui/navigation/     PetCareNavHost
   ui/view_model/     ViewModels and PetFormValidator
   ui/pets/           pet list, detail and add/edit screens
   ui/tasks/          care task form and task row
+  ui/today/          today's care, activity history
   ui/breeds/         breed guide screen
   ui/theme/          Material 3 theme
-app/src/test/        59 unit tests (validation, schedule dates, repositories, ViewModels) with fake DAO and API
+app/src/test/        90 unit tests (validation, schedule and reminder dates, repositories, ViewModels) with fake DAO and API
 ```
 
-Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0. minSdk 26, targetSdk 37.
+Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0, WorkManager 2.12. minSdk 26, targetSdk 37.
 
 ## Team workflow
 
