@@ -82,29 +82,42 @@ in a temporary folder. My tests:
 | Task edited | Old reminder replaced, never duplicated | `editingTheTimeReplacesTheReminder…`, `refreshingTwiceStillLeavesOneReminder` |
 | Reminders paused in Settings | All reminders cancelled; new tasks schedule nothing | `switchingRemindersOffCancelsEveryTask…`, `savingATaskWhileRemindersAreOff…` |
 | Damaged settings file | Defaults used, no crash | `aDamagedFileFallsBackToTheDefaults…` |
-| Notification permission denied | Reminder saved, warning + settings button; worker checks before posting | manual (below): needs a device |
+| Notification permission denied | Reminder saved, warning + settings button; worker checks before posting | manual M4–M6 (below) |
 
 ### Manual tests on a device
 
 These need a real phone or emulator, because they involve the system
-permission dialog, notifications and WorkManager timing. *Fill in the
-result column after running them.*
+permission dialog, notifications and WorkManager timing. Run on 16 Dec 2026
+on the Android emulator (Pixel 9 image, Android API 37), installed as an
+update over an older build so the Room migrations from version 1 to 4 also ran
+on a real database. **All 13 pass** (M2 after the fix described below).
 
 | # | Steps | Expected | Result |
 |---|---|---|---|
-| M1 | Task due today, reminder 2 min from now, wait | Notification arrives within a few minutes | |
-| M2 | Tap the notification | App opens on Today's care | |
-| M3 | Mark the task done while its notification is showing | Notification disappears | |
-| M4 | Switch on Remind me, choose **Don't allow** | Reminder saved; red "notifications are off" note + settings button | |
-| M5 | Settings → Send a test notification with permission denied | "Couldn't send it" message | |
-| M6 | Allow notifications in system settings, go back | Warning disappears | |
-| M7 | Settings → turn Care reminders off, wait past a reminder time | No notification | |
-| M8 | Turn reminders back on | Next reminder arrives | |
-| M9 | Change the default time, close and reopen the app | New time kept | |
-| M10 | Airplane mode → Breed guide search | "No internet connection" + Retry | |
-| M11 | Wrong `DOG_API_KEY` → search | Rejected-key message | |
-| M12 | Mark tasks done, force-stop the app, reopen | Done today and history still there | |
-| M13 | Restart the phone with a reminder pending | Reminder still arrives (WorkManager survives reboot) | |
+| M1 | Task due today, reminder 2 min from now, wait | Notification arrives within a few minutes |  ✅ Pass: "🍖 Luna: Dinner · Due today" arrived at 00:25:01 for a 00:25 reminder |
+| M2 | Tap the notification | App opens on Today's care |  ✅ Pass after fix: a single reminder opened Today's care; two stacked reminders first opened My pets (see below), fixed and re-tested |
+| M3 | Mark the task done while its notification is showing | Notification disappears |  ✅ Pass: reminder and group summary both removed; task moved to Done today |
+| M4 | Switch on Remind me, choose **Don't allow** | Reminder saved; red "notifications are off" note + settings button |  ✅ Pass: red note + "Open notification settings"; reminder job still scheduled |
+| M5 | Settings → Send a test notification with permission denied | "Couldn't send it" message |  ✅ Pass: "Couldn't send it: notifications are turned off for Pet Care." |
+| M6 | Allow notifications in system settings, go back | Warning disappears |  ✅ Pass: status switched to "Allowed" on return; test notification then posted |
+| M7 | Settings → turn Care reminders off, wait past a reminder time | No notification |  ✅ Pass: scheduled reminder jobs 3 → 0; nothing posted past the 00:35 reminder |
+| M8 | Turn reminders back on | Next reminder arrives |  ✅ Pass: jobs back to 3; 00:40 reminder arrived at 00:40:00; the missed 00:35 one waited for the next day |
+| M9 | Change the default time, close and reopen the app | New time kept |  ✅ Pass: 07:30 kept after force-stop; new task form pre-filled with 07:30 |
+| M10 | Airplane mode → Breed guide search | "No internet connection" + Retry |  ✅ Pass: "No internet connection…" + Retry |
+| M11 | Wrong `DOG_API_KEY` → search | Rejected-key message |  ✅ Pass: real API answered 403 (no key configured) → rejected-key message |
+| M12 | Mark tasks done, force-stop the app, reopen | Done today and history still there |  ✅ Pass: Done today (00:28, 00:42) and history unchanged after force-stop |
+| M13 | Restart the phone with a reminder pending | Reminder still arrives (WorkManager survives reboot) |  ✅ Pass: rebooted with the app not running; 00:50 reminder arrived at 00:50:38 |
+
+### Bug found by the manual tests
+
+M2 found that when two or more Pet Care notifications are showing, Android
+bundles them into a group, and tapping the collapsed group opened **My pets**
+instead of **Today's care** (the system's automatic group has no app intent).
+This happens whenever two tasks are due at the same reminder time. Fix:
+`ReminderNotifier` now posts its own group summary that opens Today's care, and
+removes it once the last reminder is gone. Re-tested on the emulator: tapping
+the group opens Today's care (M2), and marking the task done clears both the
+reminder and the summary (M3).
 
 ### Known limits
 - Reminder timing is approximate (WorkManager, no exact alarms); Android may

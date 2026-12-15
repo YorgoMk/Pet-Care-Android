@@ -1,7 +1,6 @@
 package com.usj.petcare.data.reminders
 
 import android.content.Context
-import androidx.core.app.NotificationManagerCompat
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -35,7 +34,7 @@ class WorkManagerReminderScheduler(context: Context) : ReminderScheduler {
     }
 
     override fun dismiss(taskId: Long) {
-        NotificationManagerCompat.from(appContext).cancel(ReminderNotifier.notificationId(taskId))
+        ReminderNotifier(appContext).cancel(ReminderNotifier.notificationId(taskId))
     }
 
     companion object {
