@@ -10,19 +10,27 @@ import com.usj.petcare.ui.breeds.BreedGuideRoute
 import com.usj.petcare.ui.pets.PetDetailRoute
 import com.usj.petcare.ui.pets.PetFormRoute
 import com.usj.petcare.ui.pets.PetListRoute
+import com.usj.petcare.ui.tasks.CareTaskFormRoute
 
 object PetCareDestinations {
     const val PET_ID_ARG = "petId"
+    const val TASK_ID_ARG = "taskId"
 
     const val PET_LIST = "pets"
     const val PET_ADD = "pets/add"
     const val PET_DETAIL = "pets/{$PET_ID_ARG}"
     const val PET_EDIT = "pets/{$PET_ID_ARG}/edit"
     const val BREED_GUIDE = "breed-guide"
+    const val TASK_ADD = "pets/{$PET_ID_ARG}/tasks/add"
+    const val TASK_EDIT = "pets/{$PET_ID_ARG}/tasks/{$TASK_ID_ARG}"
 
     fun petDetail(petId: Long) = "pets/$petId"
 
     fun petEdit(petId: Long) = "pets/$petId/edit"
+
+    fun taskAdd(petId: Long) = "pets/$petId/tasks/add"
+
+    fun taskEdit(petId: Long, taskId: Long) = "pets/$petId/tasks/$taskId"
 }
 
 @Composable
@@ -89,7 +97,35 @@ fun PetCareNavHost(navController: NavHostController) {
                     navController.navigate(
                         PetCareDestinations.petEdit(petId)
                     )
+                },
+                onAddTask = {
+                    navController.navigate(PetCareDestinations.taskAdd(petId))
+                },
+                onOpenTask = { taskId ->
+                    navController.navigate(PetCareDestinations.taskEdit(petId, taskId))
                 }
+            )
+        }
+
+        composable(
+            PetCareDestinations.TASK_ADD,
+            arguments = petIdArgument
+        ) {
+            CareTaskFormRoute(
+                onBack = { navController.popBackStack() },
+                onDone = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            PetCareDestinations.TASK_EDIT,
+            arguments = petIdArgument + navArgument(PetCareDestinations.TASK_ID_ARG) {
+                type = NavType.LongType
+            }
+        ) {
+            CareTaskFormRoute(
+                onBack = { navController.popBackStack() },
+                onDone = { navController.popBackStack() }
             )
         }
 

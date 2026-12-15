@@ -18,7 +18,8 @@ object AppViewModelProvider {
         initializer {
             PetDetailViewModel(
                 createSavedStateHandle(),
-                petCareApplication().container.petRepository
+                petCareApplication().container.petRepository,
+                petCareApplication().container.careTaskRepository
             )
         }
 
@@ -26,6 +27,13 @@ object AppViewModelProvider {
             PetFormViewModel(
                 createSavedStateHandle(),
                 petCareApplication().container.petRepository
+            )
+        }
+
+        initializer {
+            CareTaskFormViewModel(
+                createSavedStateHandle(),
+                petCareApplication().container.careTaskRepository
             )
         }
 

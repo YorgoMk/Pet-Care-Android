@@ -1,0 +1,122 @@
+package com.usj.petcare.ui.view_model
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.usj.petcare.data.repository.CareTaskRepository
+import com.usj.petcare.model.CareCategory
+import com.usj.petcare.model.CareSchedule
+import com.usj.petcare.model.CareTask
+import com.usj.petcare.model.RepeatRule
+import com.usj.petcare.model.RepeatUnit
+import com.usj.petcare.ui.navigation.PetCareDestinations
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class CareTaskFormUiState(
+    val title: String = "",
+    val category: CareCategory = CareCategory.FOOD,
+    val intervalText: String = "1",
+    val unit: RepeatUnit = RepeatUnit.DAY,
+    val startDate: LocalDate = LocalDate.now(),
+    val notes: String = "",
+    val errors: CareTaskFormErrors = CareTaskFormErrors(),
+    val isEditing: Boolean = false,
+    val isLoading: Boolean = false,
+    val isSaved: Boolean = false,
+    val isDeleted: Boolean = false
+) {
+    val repeatRule: RepeatRule?
+        get() = CareTaskValidator.parseInterval(intervalText)
+            ?.takeIf { it in 1..CareTaskValidator.MAX_INTERVAL }
+            ?.let { RepeatRule(it, unit) }
+
+    fun previewNextDue(today: LocalDate): LocalDate? =
+        repeatRule?.let { CareSchedule.firstOnOrAfter(startDate, it, today) }
+}
+
+class CareTaskFormViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val repository: CareTaskRepository,
+    private val today: () -> LocalDate = { LocalDate.now() }
+) : ViewModel() {
+    private val petId: Long = checkNotNull(savedStateHandle[PetCareDestinations.PET_ID_ARG])
+    private val taskId: Long? = savedStateHandle[PetCareDestinations.TASK_ID_ARG]
+
+    private val _uiState = MutableStateFlow(
+        CareTaskFormUiState(startDate = today(), isEditing = taskId != null, isLoading = taskId != null)
+    )
+    val uiState: StateFlow<CareTaskFormUiState> = _uiState.asStateFlow()
+
+    init {
+        if (taskId != null) loadTask(taskId)
+    }
+
+    private fun loadTask(id: Long) {
+        viewModelScope.launch {
+            val task = repository.getTask(id)
+            _uiState.update { state ->
+                if (task == null) state.copy(isLoading = false)
+                else state.copy(
+                    title = task.title,
+                    category = task.category,
+                    intervalText = task.repeat.interval.toString(),
+                    unit = task.repeat.unit,
+                    startDate = task.startDate,
+                    notes = task.notes,
+                    isLoading = false
+                )
+            }
+        }
+    }
+
+    fun onTitleChange(value: String) =
+        _uiState.update { it.copy(title = value, errors = it.errors.copy(title = null)) }
+
+    fun onCategoryChange(value: CareCategory) = _uiState.update { it.copy(category = value) }
+
+    fun onIntervalChange(value: String) =
+        _uiState.update { it.copy(intervalText = value.filter(Char::isDigit).take(2), errors = it.errors.copy(interval = null)) }
+
+    fun onUnitChange(value: RepeatUnit) = _uiState.update { it.copy(unit = value) }
+
+    fun onStartDateChange(value: LocalDate) = _uiState.update { it.copy(startDate = value) }
+
+    fun onNotesChange(value: String) = _uiState.update { it.copy(notes = value) }
+
+    fun save() {
+        val state = _uiState.value
+        val errors = CareTaskValidator.validate(state.title, state.intervalText)
+        val rule = state.repeatRule
+        if (errors.hasErrors || rule == null) {
+            _uiState.update { it.copy(errors = errors) }
+            return
+        }
+        val task = CareTask(
+            id = taskId ?: 0,
+            petId = petId,
+            title = state.title.trim(),
+            category = state.category,
+            repeat = rule,
+            startDate = state.startDate,
+            nextDueDate = state.startDate,
+            notes = state.notes.trim()
+        )
+        viewModelScope.launch {
+            repository.saveTask(task, today())
+            _uiState.update { it.copy(isSaved = true) }
+        }
+    }
+
+    fun delete() {
+        val id = taskId ?: return
+        viewModelScope.launch {
+            repository.deleteTask(id)
+            _uiState.update { it.copy(isDeleted = true) }
+        }
+    }
+}

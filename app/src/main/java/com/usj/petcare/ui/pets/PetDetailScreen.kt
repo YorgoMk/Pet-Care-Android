@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,9 +43,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.usj.petcare.model.CareCategory
+import com.usj.petcare.model.CareTask
 import com.usj.petcare.model.Pet
+import com.usj.petcare.model.RepeatRule
+import com.usj.petcare.model.RepeatUnit
 import com.usj.petcare.model.PetAge
 import com.usj.petcare.model.Species
+import com.usj.petcare.ui.tasks.CareTaskRow
 import com.usj.petcare.ui.theme.PetCareTheme
 import com.usj.petcare.ui.view_model.AppViewModelProvider
 import com.usj.petcare.ui.view_model.PetDetailUiState
@@ -53,6 +61,8 @@ import java.time.LocalDate
 fun PetDetailRoute(
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onAddTask: () -> Unit,
+    onOpenTask: (Long) -> Unit,
     viewModel: PetDetailViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +75,8 @@ fun PetDetailRoute(
         uiState = uiState,
         onBack = onBack,
         onEdit = onEdit,
+        onAddTask = onAddTask,
+        onOpenTask = onOpenTask,
         onConfirmDelete = viewModel::deletePet
     )
 }
@@ -75,6 +87,8 @@ fun PetDetailScreen(
     uiState: PetDetailUiState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onAddTask: () -> Unit,
+    onOpenTask: (Long) -> Unit,
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,7 +126,7 @@ fun PetDetailScreen(
                 PetDetailUiState.NotFound ->
                     Text("This pet no longer exists.", Modifier.align(Alignment.Center))
 
-                is PetDetailUiState.Content -> PetProfile(uiState.pet)
+                is PetDetailUiState.Content -> PetProfile(uiState.pet, uiState.tasks, onAddTask, onOpenTask)
             }
         }
     }
@@ -121,7 +135,7 @@ fun PetDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete ${pet.name}?") },
-            text = { Text("This removes the profile from this phone. It cannot be undone.") },
+            text = { Text("This removes the profile and its care tasks from this phone. It cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteDialog = false
@@ -136,7 +150,12 @@ fun PetDetailScreen(
 }
 
 @Composable
-private fun PetProfile(pet: Pet) {
+private fun PetProfile(
+    pet: Pet,
+    tasks: List<CareTask>,
+    onAddTask: () -> Unit,
+    onOpenTask: (Long) -> Unit
+) {
     val today = remember { LocalDate.now() }
     Column(
         modifier = Modifier
@@ -175,6 +194,42 @@ private fun PetProfile(pet: Pet) {
                 }
             }
         }
+
+        Spacer(Modifier.height(24.dp))
+        CareTasksSection(tasks, today, onAddTask, onOpenTask)
+    }
+}
+
+@Composable
+private fun CareTasksSection(
+    tasks: List<CareTask>,
+    today: LocalDate,
+    onAddTask: () -> Unit,
+    onOpenTask: (Long) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Care tasks", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onAddTask) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+                Text("Add task")
+            }
+        }
+        if (tasks.isEmpty()) {
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Text(
+                    "No care tasks yet. Add feeding, grooming or medication routines and the app shows when each one is due.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            tasks.forEach { task ->
+                CareTaskRow(task = task, today = today, onClick = { onOpenTask(task.id) })
+            }
+        }
     }
 }
 
@@ -195,10 +250,16 @@ private fun PetDetailPreview() {
     PetCareTheme {
         PetDetailScreen(
             uiState = PetDetailUiState.Content(
-                Pet(1, "Luna", Species.DOG, "Golden Retriever", LocalDate.of(2022, 3, 14), 28.5, "Allergic to chicken.")
+                Pet(1, "Luna", Species.DOG, "Golden Retriever", LocalDate.of(2022, 3, 14), 28.5, "Allergic to chicken."),
+                listOf(
+                    CareTask(1, 1, "Flea treatment", CareCategory.MEDICATION, RepeatRule(1, RepeatUnit.MONTH), LocalDate.of(2026, 1, 1), LocalDate.now()),
+                    CareTask(2, 1, "Bath", CareCategory.GROOMING, RepeatRule(2, RepeatUnit.WEEK), LocalDate.of(2026, 1, 1), LocalDate.now().plusDays(4))
+                )
             ),
             onBack = {},
             onEdit = {},
+            onAddTask = {},
+            onOpenTask = {},
             onConfirmDelete = {}
         )
     }

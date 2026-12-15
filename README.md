@@ -4,13 +4,13 @@ Android app for pet owners who want one place for their pets' profiles, routine 
 
 Android Development course project · Group 4 · Yorgo Moukarzel and Maria Moussallem
 
-## Status (midterm)
+## Status
 
 | Feature | Owner | Status |
 |---|---|---|
 | App setup, navigation, pet profiles | Yorgo | Done |
 | Dog breed guide (API) | Maria | Done |
-| Care tasks and recurrence | Yorgo | Next |
+| Care tasks and recurrence | Yorgo | Done |
 | Today's care, activity log and reminders | Maria | Next |
 
 A short demo video is in [`docs/demo.mp4`](docs/demo.mp4).
@@ -51,6 +51,20 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 |---|---|---|---|
 | ![](docs/screenshots/05-pet-detail.png) | ![](docs/screenshots/06-edit-pet.png) | ![](docs/screenshots/07-delete-dialog.png) | ![](docs/screenshots/08-after-restart.png) |
 
+### Care tasks and recurrence (Yorgo)
+
+- Each pet has its own care tasks, shown on the pet's detail screen, soonest due first.
+- A task has a name, a category (food, grooming, medication, vet visit, walk/play, other), a repeat rule ("every N days, weeks or months"), a start date and notes.
+- The next due date is calculated with `java.time`: monthly tasks that start on the 31st fall on the last day of shorter months (28 or 29 February), and the schedule always counts from the start date, so it never drifts.
+- Each task shows "Due today", "Due in 3 days" or "Overdue by 2 days".
+- Renaming a task keeps its due date; changing the repeat rule or start date recalculates it.
+- Stored in a `care_tasks` Room table linked to `pets`: deleting a pet deletes its tasks. A migration (version 1 → 2) keeps existing pets when the app updates.
+- `CareSchedule.firstAfter()` gives the next due date after a completion, ready for the care log and reminders.
+
+| Tasks on a pet | New task | Edit task |
+|---|---|---|
+| ![](docs/screenshots/14-pet-tasks.png) | ![](docs/screenshots/15-new-task.png) | ![](docs/screenshots/16-edit-task.png) |
+
 ### Dog breed guide (Maria)
 
 - Opened from the paw icon on "My pets". The user types a breed name and taps Search.
@@ -66,9 +80,9 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 ## Technical design
 
 - **UI:** Jetpack Compose with Material 3. Each screen is a stateless composable that receives a UI state and callbacks; a small `Route` composable connects it to its ViewModel.
-- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
+- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
 - **State:** one ViewModel per screen, exposing `StateFlow`; work runs in `viewModelScope`.
-- **Local storage:** Room (`pets` table) behind `PetRepository`. Reads are `Flow`s, writes are `suspend` functions.
+- **Local storage:** Room (`pets` and `care_tasks` tables, version 2 with a migration) behind `PetRepository` and `CareTaskRepository`. Reads are `Flow`s, writes are `suspend` functions.
 - **Network:** Retrofit `DogApiService` behind `BreedRepository`, which maps `BreedDto` to `Breed`.
 - **Dependencies:** a small `AppContainer` built in `PetCareApplication` creates the database and repositories once; `AppViewModelProvider` builds the ViewModels.
 - **Background work:** none yet. Reminders will use WorkManager (approximate timing, unique work per task).
@@ -77,17 +91,18 @@ Data flow for "Save pet": the screen calls `onSave()` → `PetFormViewModel` val
 
 ```
 app/src/main/java/com/usj/petcare/
-  model/             Pet, Species, PetAge, Breed
-  data/local/        AppDatabase, PetDao, PetEntity
+  model/             Pet, Species, PetAge, Breed, CareTask, CareSchedule
+  data/local/        AppDatabase, PetDao, PetEntity, CareTaskDao, CareTaskEntity
   data/remote/       DogApiService, DogApiClient, BreedDto
-  data/repository/   PetRepository, BreedRepository
+  data/repository/   PetRepository, CareTaskRepository, BreedRepository
   data/AppContainer.kt
   ui/navigation/     PetCareNavHost
   ui/view_model/     ViewModels and PetFormValidator
   ui/pets/           pet list, detail and add/edit screens
+  ui/tasks/          care task form and task row
   ui/breeds/         breed guide screen
   ui/theme/          Material 3 theme
-app/src/test/        32 unit tests (validation, repositories, ViewModels) with fake DAO and API
+app/src/test/        59 unit tests (validation, schedule dates, repositories, ViewModels) with fake DAO and API
 ```
 
 Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0. minSdk 26, targetSdk 37.

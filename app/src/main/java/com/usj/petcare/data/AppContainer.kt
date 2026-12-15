@@ -4,6 +4,7 @@ import android.content.Context
 import com.usj.petcare.data.local.AppDatabase
 import com.usj.petcare.data.remote.DogApiClient
 import com.usj.petcare.data.repository.BreedRepository
+import com.usj.petcare.data.repository.CareTaskRepository
 import com.usj.petcare.data.repository.PetRepository
 
 class AppContainer(context: Context) {
@@ -13,6 +14,10 @@ class AppContainer(context: Context) {
 
     val petRepository: PetRepository by lazy {
         PetRepository(database.petDao())
+    }
+
+    val careTaskRepository: CareTaskRepository by lazy {
+        CareTaskRepository(database.careTaskDao())
     }
 
     val breedRepository: BreedRepository by lazy {
