@@ -39,7 +39,7 @@ class AppContainer(context: Context) {
     }
 
     val careTaskRepository: CareTaskRepository by lazy {
-        CareTaskRepository(database.careTaskDao(), reminderSync)
+        CareTaskRepository(database.careTaskDao(), reminderSync, database.careLogDao())
     }
 
     val careLogRepository: CareLogRepository by lazy {

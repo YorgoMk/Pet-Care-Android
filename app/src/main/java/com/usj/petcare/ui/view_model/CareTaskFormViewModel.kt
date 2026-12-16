@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.usj.petcare.data.repository.CareTaskRepository
+import com.usj.petcare.data.repository.RescheduleBasis
 import com.usj.petcare.data.settings.ReminderSettingsStore
 import com.usj.petcare.model.CareCategory
 import com.usj.petcare.model.CareSchedule
@@ -34,15 +35,24 @@ data class CareTaskFormUiState(
     val isEditing: Boolean = false,
     val isLoading: Boolean = false,
     val isSaved: Boolean = false,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    /** The task as it is saved, when editing. */
+    val savedTask: CareTask? = null,
+    /** Where the due date restarts if the schedule is changed (from the care log). */
+    val rescheduleBasis: RescheduleBasis? = null
 ) {
     val repeatRule: RepeatRule?
         get() = CareTaskValidator.parseInterval(intervalText)
             ?.takeIf { it in 1..CareTaskValidator.MAX_INTERVAL }
             ?.let { RepeatRule(it, unit) }
 
-    fun previewNextDue(today: LocalDate): LocalDate? =
-        repeatRule?.let { CareSchedule.firstOnOrAfter(startDate, it, today) }
+    /** The due date saving would give, worked out the same way as [CareTaskRepository.saveTask]. */
+    fun previewNextDue(today: LocalDate): LocalDate? {
+        val rule = repeatRule ?: return null
+        val saved = savedTask
+        if (saved != null && saved.repeat == rule && saved.startDate == startDate) return saved.nextDueDate
+        return rescheduleBasis?.dueDate(startDate, rule) ?: CareSchedule.firstOnOrAfter(startDate, rule, today)
+    }
 
     companion object {
         val DEFAULT_REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
@@ -85,6 +95,7 @@ class CareTaskFormViewModel(
     private fun loadTask(id: Long) {
         viewModelScope.launch {
             val task = repository.getTask(id)
+            val basis = task?.let { repository.rescheduleBasis(it, today()) }
             _uiState.update { state ->
                 if (task == null) state.copy(isLoading = false)
                 else state.copy(
@@ -96,6 +107,8 @@ class CareTaskFormViewModel(
                     notes = task.notes,
                     reminderEnabled = task.reminderTime != null,
                     reminderTime = task.reminderTime ?: CareTaskFormUiState.DEFAULT_REMINDER_TIME,
+                    savedTask = task,
+                    rescheduleBasis = basis,
                     isLoading = false
                 )
             }
