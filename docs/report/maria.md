@@ -125,7 +125,7 @@ reminder and the summary (M3).
 - No instrumented (on-device) tests; device behaviour is covered by the manual
   checklist above.
 
-## 3. Contribution statement (draft — edit before submitting)
+## 3. Contribution statement
 
 I (Maria Moussallem) built the breed guide, today's care and activity history,
 care reminders, and the reminder settings:
@@ -139,19 +139,23 @@ care reminders, and the reminder settings:
 - **Reminders** (issue #6, PR #15): per-task reminder time, WorkManager
   scheduling (one unique job per task), notification permission handling, and
   rescheduling on edit, delete, completion and undo.
-- **Settings and delivery** (issue #8): DataStore reminder preferences, the
-  Settings screen, failure tests for the API and reminders, and these report
-  sections.
-- **Reviews:** I reviewed and approved Yorgo's PRs #9 (pet profiles, project
-  setup), #13 (care tasks and recurrence) and #16 (README screenshots). In #13
+- **Settings and delivery** (issue #8, PR #17): DataStore reminder
+  preferences, the Settings screen, failure tests for the API and reminders,
+  the manual device checklist (which found and fixed the grouped-notification
+  bug), and these report sections.
+- **Reviews:** I reviewed and approved Yorgo's PR #9 (pet profiles, project
+  setup), and later #13 (care tasks and recurrence) and #16 (README
+  screenshots), which had already been merged. In #13
   I reported an edge case: changing a task's repeat rule right after marking
   it done can make it due again the same day, which the care log then refuses
-  as already done. *[Add any reviews you did outside GitHub, e.g. #11.]*
+  as already done. I fixed it, with tests, in PR #18.
 
-Yorgo built app setup and navigation, pet profiles, and care tasks with
-recurrence, which my features build on. *[Adjust the split and add anything
-you did together.]*
+Yorgo built the project setup and navigation, pet profiles (PR #9) and care
+tasks with recurrence (PR #13), which my features build on. After reviewing my
+breed guide he followed up with fixes in PR #11 (HTTP error messages, not
+logging the API key, more breed tests), and he prepared the midterm README and
+demo video (PR #12) and the README screenshots (PR #16). He reviewed and
+approved my PRs #14, #15 and #17 before they were merged.
 
 Some of the code in my PRs was written with help from an AI coding assistant
-(Claude Code), which I reviewed, tested and take responsibility for. *[Keep,
-reword or remove this sentence to match the course policy.]*
+(Claude Code), which I reviewed, tested and take responsibility for.
