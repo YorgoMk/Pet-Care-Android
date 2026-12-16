@@ -142,9 +142,11 @@ care reminders, and the reminder settings:
 - **Settings and delivery** (issue #8): DataStore reminder preferences, the
   Settings screen, failure tests for the API and reminders, and these report
   sections.
-- **Reviews:** I reviewed and approved Yorgo's PR #9 (pet profiles, project
-  setup). *[Add any other reviews, e.g. #11 / #13, if you reviewed them
-  outside GitHub.]*
+- **Reviews:** I reviewed and approved Yorgo's PRs #9 (pet profiles, project
+  setup), #13 (care tasks and recurrence) and #16 (README screenshots). In #13
+  I reported an edge case: changing a task's repeat rule right after marking
+  it done can make it due again the same day, which the care log then refuses
+  as already done. *[Add any reviews you did outside GitHub, e.g. #11.]*
 
 Yorgo built app setup and navigation, pet profiles, and care tasks with
 recurrence, which my features build on. *[Adjust the split and add anything
