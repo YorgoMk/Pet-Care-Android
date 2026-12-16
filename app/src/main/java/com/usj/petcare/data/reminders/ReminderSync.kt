@@ -3,14 +3,19 @@ package com.usj.petcare.data.reminders
 import com.usj.petcare.data.local.dao.CareTaskDao
 import com.usj.petcare.model.ReminderPlanner
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.first
 
 /** Brings a task's scheduled reminder in line with what is stored for it. */
 interface ReminderSync {
     suspend fun refresh(taskId: Long)
 
+    /** Re-checks every task, e.g. after reminders are switched on or off in Settings. */
+    suspend fun refreshAll()
+
     /** Used where reminders do not matter, such as most unit tests. */
     object None : ReminderSync {
         override suspend fun refresh(taskId: Long) = Unit
+        override suspend fun refreshAll() = Unit
     }
 }
 
@@ -23,15 +28,21 @@ interface ReminderSync {
 class TaskReminderSync(
     private val taskDao: CareTaskDao,
     private val scheduler: ReminderScheduler,
+    /** The master switch in Settings; when it is off every reminder is cancelled. */
+    private val remindersEnabled: suspend () -> Boolean = { true },
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : ReminderSync {
 
     override suspend fun refresh(taskId: Long) = refresh(taskId, afterRunning = false)
 
+    override suspend fun refreshAll() {
+        taskDao.observeAll().first().forEach { refresh(it.id, afterRunning = false) }
+    }
+
     suspend fun refresh(taskId: Long, afterRunning: Boolean) {
         val task = taskDao.getById(taskId)?.toDomain()
         val time = now()
-        val at = task?.let { ReminderPlanner.nextReminder(it, time) }
+        val at = task?.takeIf { remindersEnabled() }?.let { ReminderPlanner.nextReminder(it, time) }
         if (task == null || at == null) {
             scheduler.cancel(taskId)
             scheduler.dismiss(taskId)

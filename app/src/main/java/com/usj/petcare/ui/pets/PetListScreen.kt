@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,7 @@ fun PetListRoute(
     onOpenPet: (Long) -> Unit,
     onOpenBreedGuide: () -> Unit,
     onOpenToday: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: PetListViewModel = viewModel(
         factory = AppViewModelProvider.Factory
     )
@@ -64,7 +66,8 @@ fun PetListRoute(
         onAddPet = onAddPet,
         onOpenPet = onOpenPet,
         onOpenBreedGuide = onOpenBreedGuide,
-        onOpenToday = onOpenToday
+        onOpenToday = onOpenToday,
+        onOpenSettings = onOpenSettings
     )
 }
 
@@ -76,6 +79,7 @@ fun PetListScreen(
     onOpenPet: (Long) -> Unit,
     onOpenBreedGuide: () -> Unit,
     onOpenToday: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -101,6 +105,15 @@ fun PetListScreen(
                         Icon(
                             imageVector = Icons.Filled.Pets,
                             contentDescription = "Open Breed Guide"
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onOpenSettings
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "Open Settings"
                         )
                     }
                 }
@@ -287,7 +300,8 @@ private fun PetListPreview() {
             onAddPet = {},
             onOpenPet = {},
             onOpenBreedGuide = {},
-            onOpenToday = {}
+            onOpenToday = {},
+            onOpenSettings = {}
         )
     }
 }
@@ -301,7 +315,8 @@ private fun PetListEmptyPreview() {
             onAddPet = {},
             onOpenPet = {},
             onOpenBreedGuide = {},
-            onOpenToday = {}
+            onOpenToday = {},
+            onOpenSettings = {}
         )
     }
 }

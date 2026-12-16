@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.usj.petcare.data.repository.CareTaskRepository
+import com.usj.petcare.data.settings.ReminderSettingsStore
 import com.usj.petcare.model.CareCategory
 import com.usj.petcare.model.CareSchedule
 import com.usj.petcare.model.CareTask
@@ -27,6 +28,8 @@ data class CareTaskFormUiState(
     val notes: String = "",
     val reminderEnabled: Boolean = false,
     val reminderTime: LocalTime = DEFAULT_REMINDER_TIME,
+    /** Reminders are switched off for every task in Settings. */
+    val remindersPaused: Boolean = false,
     val errors: CareTaskFormErrors = CareTaskFormErrors(),
     val isEditing: Boolean = false,
     val isLoading: Boolean = false,
@@ -49,6 +52,7 @@ data class CareTaskFormUiState(
 class CareTaskFormViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: CareTaskRepository,
+    private val reminderSettings: ReminderSettingsStore? = null,
     private val today: () -> LocalDate = { LocalDate.now() }
 ) : ViewModel() {
     private val petId: Long = checkNotNull(savedStateHandle[PetCareDestinations.PET_ID_ARG])
@@ -61,6 +65,21 @@ class CareTaskFormViewModel(
 
     init {
         if (taskId != null) loadTask(taskId)
+        loadReminderSettings(isNewTask = taskId == null)
+    }
+
+    /** A new task's reminder starts at the default time chosen in Settings. */
+    private fun loadReminderSettings(isNewTask: Boolean) {
+        val store = reminderSettings ?: return
+        viewModelScope.launch {
+            val settings = store.current()
+            _uiState.update {
+                it.copy(
+                    remindersPaused = !settings.enabled,
+                    reminderTime = if (isNewTask && !it.reminderEnabled) settings.defaultTime else it.reminderTime
+                )
+            }
+        }
     }
 
     private fun loadTask(id: Long) {

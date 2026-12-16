@@ -272,6 +272,7 @@ fun CareTaskFormScreen(
                 enabled = uiState.reminderEnabled,
                 time = uiState.reminderTime,
                 notificationsAllowed = notificationsAllowed,
+                paused = uiState.remindersPaused,
                 onEnabledChange = onReminderEnabledChange,
                 onPickTime = { showTimePicker = true },
                 onOpenNotificationSettings = onOpenNotificationSettings
@@ -342,6 +343,7 @@ private fun ReminderSection(
     enabled: Boolean,
     time: LocalTime,
     notificationsAllowed: Boolean,
+    paused: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     onPickTime: () -> Unit,
     onOpenNotificationSettings: () -> Unit
@@ -376,6 +378,14 @@ private fun ReminderSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (paused) {
+                    Text(
+                        "Reminders are paused for all tasks in Settings. This one is saved and starts " +
+                            "again when you turn them back on.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 if (!notificationsAllowed) {
                     Text(
                         "Notifications are turned off for Pet Care. The reminder is saved, but it " +
@@ -392,7 +402,7 @@ private fun ReminderSection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReminderTimePickerDialog(
+internal fun ReminderTimePickerDialog(
     initialTime: LocalTime,
     onDismiss: () -> Unit,
     onTimeSelected: (LocalTime) -> Unit
