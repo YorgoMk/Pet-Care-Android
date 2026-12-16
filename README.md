@@ -140,7 +140,7 @@ app/src/main/java/com/usj/petcare/
   ui/breeds/         breed guide screen
   ui/settings/       reminder settings screen
   ui/theme/          Material 3 theme
-app/src/test/        104 unit tests (validation, schedule and reminder dates, repositories, settings, ViewModels) with fake DAO and API
+app/src/test/        112 unit tests (validation, schedule and reminder dates, repositories, settings, ViewModels) with fake DAO and API
 ```
 
 Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0, WorkManager 2.12. minSdk 26, targetSdk 37.

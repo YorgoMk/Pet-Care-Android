@@ -25,7 +25,7 @@ data class CareTaskFormUiState(
     val category: CareCategory = CareCategory.FOOD,
     val intervalText: String = "1",
     val unit: RepeatUnit = RepeatUnit.DAY,
-    val startDate: LocalDate = LocalDate.now(),
+    val startDate: LocalDate = LocalDate.ofEpochDay(0),
     val notes: String = "",
     val reminderEnabled: Boolean = false,
     val reminderTime: LocalTime = DEFAULT_REMINDER_TIME,
