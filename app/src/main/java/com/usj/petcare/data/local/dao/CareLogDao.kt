@@ -20,8 +20,9 @@ abstract class CareLogDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insert(log: CareLogEntity): Long
 
-    @Query("SELECT EXISTS(SELECT 1 FROM care_logs WHERE taskId = :taskId AND dueEpochDay = :dueEpochDay)")
-    abstract suspend fun isLogged(taskId: Long, dueEpochDay: Long): Boolean
+    /** Due dates of the task's logged occurrences on or after [fromEpochDay]. */
+    @Query("SELECT dueEpochDay FROM care_logs WHERE taskId = :taskId AND dueEpochDay >= :fromEpochDay")
+    abstract suspend fun loggedDueDaysFrom(taskId: Long, fromEpochDay: Long): List<Long>
 
     /** Whether any occurrence of the task was completed in [fromMillis, untilMillis). */
     @Query(

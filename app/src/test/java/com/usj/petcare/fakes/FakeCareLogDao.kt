@@ -27,8 +27,8 @@ class FakeCareLogDao(private val taskDao: FakeCareTaskDao) : CareLogDao() {
         return saved.id
     }
 
-    override suspend fun isLogged(taskId: Long, dueEpochDay: Long): Boolean =
-        rows.value.any { it.taskId == taskId && it.dueEpochDay == dueEpochDay }
+    override suspend fun loggedDueDaysFrom(taskId: Long, fromEpochDay: Long): List<Long> =
+        rows.value.filter { it.taskId == taskId && it.dueEpochDay >= fromEpochDay }.map { it.dueEpochDay }
 
     override suspend fun wasCompletedBetween(taskId: Long, fromMillis: Long, untilMillis: Long): Boolean =
         rows.value.any { it.taskId == taskId && it.completedAtMillis >= fromMillis && it.completedAtMillis < untilMillis }

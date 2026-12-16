@@ -6,6 +6,7 @@ import com.usj.petcare.data.local.entity.toEntity
 import com.usj.petcare.data.reminders.ReminderSync
 import com.usj.petcare.model.CareSchedule
 import com.usj.petcare.model.CareTask
+import com.usj.petcare.model.RepeatRule
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +34,7 @@ class CareTaskRepository(
             existing.startDate != task.startDate
         val nextDue = when {
             existing == null -> CareSchedule.firstOnOrAfter(task.startDate, task.repeat, today)
-            scheduleChanged -> rescheduledDueDate(existing, task, today)
+            scheduleChanged -> rescheduleBasis(existing, today).dueDate(task.startDate, task.repeat)
             else -> existing.nextDueDate
         }
         val rowId = dao.upsert(task.copy(nextDueDate = nextDue).toEntity())
@@ -43,29 +44,37 @@ class CareTaskRepository(
     }
 
     /**
-     * The due date after the repeat rule or start date of an existing task changes. It starts from
-     * today, except that an overdue task stays overdue (the missed care still needs doing), care
-     * already done today is not asked for again, and an occurrence already in the log is skipped
-     * (the log would refuse it as already done).
+     * What an existing task's new due date is based on when its repeat rule or start date
+     * changes. Shared with the form, so its "Next due" preview matches what is saved.
      */
-    private suspend fun rescheduledDueDate(existing: CareTask, task: CareTask, today: LocalDate): LocalDate {
+    suspend fun rescheduleBasis(existing: CareTask, today: LocalDate): RescheduleBasis {
         var from = minOf(existing.nextDueDate, today)
-        val log = logDao ?: return CareSchedule.firstOnOrAfter(task.startDate, task.repeat, from)
+        val log = logDao ?: return RescheduleBasis(from, emptySet())
 
         val startOfToday = today.atStartOfDay(zone).toInstant().toEpochMilli()
         val startOfTomorrow = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        if (log.wasCompletedBetween(task.id, startOfToday, startOfTomorrow)) {
+        if (log.wasCompletedBetween(existing.id, startOfToday, startOfTomorrow)) {
             from = maxOf(from, today.plusDays(1))
         }
-        var due = CareSchedule.firstOnOrAfter(task.startDate, task.repeat, from)
-        while (log.isLogged(task.id, due.toEpochDay())) {
-            due = CareSchedule.firstAfter(task.startDate, task.repeat, due)
-        }
-        return due
+        val done = log.loggedDueDaysFrom(existing.id, from.toEpochDay()).map(LocalDate::ofEpochDay).toSet()
+        return RescheduleBasis(from, done)
     }
 
     suspend fun deleteTask(id: Long) {
         dao.deleteById(id)
         reminders.refresh(id)
+    }
+}
+
+/**
+ * A rescheduled task starts at [from], not simply today: an overdue task stays overdue (the
+ * missed care still needs doing), and care already done today is not asked for again. Dates in
+ * [done] are already in the care log, which would refuse them as already done, so they're skipped.
+ */
+data class RescheduleBasis(val from: LocalDate, val done: Set<LocalDate>) {
+    fun dueDate(start: LocalDate, rule: RepeatRule): LocalDate {
+        var due = CareSchedule.firstOnOrAfter(start, rule, from)
+        while (due in done) due = CareSchedule.firstAfter(start, rule, due)
+        return due
     }
 }
