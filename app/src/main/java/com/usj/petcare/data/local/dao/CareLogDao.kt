@@ -20,6 +20,16 @@ abstract class CareLogDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insert(log: CareLogEntity): Long
 
+    @Query("SELECT EXISTS(SELECT 1 FROM care_logs WHERE taskId = :taskId AND dueEpochDay = :dueEpochDay)")
+    abstract suspend fun isLogged(taskId: Long, dueEpochDay: Long): Boolean
+
+    /** Whether any occurrence of the task was completed in [fromMillis, untilMillis). */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM care_logs WHERE taskId = :taskId " +
+            "AND completedAtMillis >= :fromMillis AND completedAtMillis < :untilMillis)"
+    )
+    abstract suspend fun wasCompletedBetween(taskId: Long, fromMillis: Long, untilMillis: Long): Boolean
+
     @Query("DELETE FROM care_logs WHERE id = :id")
     abstract suspend fun deleteById(id: Long)
 
