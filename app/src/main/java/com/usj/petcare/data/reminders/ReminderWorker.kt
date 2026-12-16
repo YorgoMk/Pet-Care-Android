@@ -19,6 +19,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (taskId < 0) return Result.success()
 
         val container = (applicationContext as PetCareApplication).container
+        // Reminders switched off in Settings: refresh() cancels this task's pending work.
+        if (!container.reminderSettings.current().enabled) {
+            container.reminderSync.refresh(taskId, afterRunning = true)
+            return Result.success()
+        }
         val task = container.careTaskRepository.getTask(taskId) ?: return Result.success()
         val today = LocalDateTime.now().toLocalDate()
 

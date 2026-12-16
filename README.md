@@ -13,7 +13,7 @@ Android Development course project · Group 4 · Yorgo Moukarzel and Maria Mouss
 | Care tasks and recurrence | Yorgo | Done |
 | Today's care and activity history | Maria | Done |
 | Reminders | Maria | Done |
-| Settings | Maria | Next |
+| Settings | Maria | Done |
 
 A short demo video is in [`docs/demo.mp4`](docs/demo.mp4).
 
@@ -104,12 +104,20 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 |---|---|---|
 | ![](docs/screenshots/20-task-reminder.png) | ![](docs/screenshots/21-reminder-off.png) | ![](docs/screenshots/22-notification.png) |
 
+### Settings (Maria)
+
+- Opened from the gear icon on "My pets".
+- **Care reminders** switch pauses or resumes reminders for every task at once; each task keeps its own "Remind me" choice. Pausing cancels all scheduled reminders, resuming reschedules them.
+- **Default time for new tasks** is pre-filled when a new task's reminder is switched on.
+- **Notifications** shows whether Pet Care may post notifications, with a **Send a test notification** button and a shortcut to the system settings.
+- Stored with Preferences DataStore, so the choices are kept after the app is closed. A damaged settings file falls back to the defaults.
+
 ## Technical design
 
 - **UI:** Jetpack Compose with Material 3. Each screen is a stateless composable that receives a UI state and callbacks; a small `Route` composable connects it to its ViewModel.
 - **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `today`, `history`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
 - **State:** one ViewModel per screen, exposing `StateFlow`; work runs in `viewModelScope`.
-- **Local storage:** Room (`pets`, `care_tasks` and `care_logs` tables, version 4 with a migration for each step) behind `PetRepository`, `CareTaskRepository` and `CareLogRepository`. Reads are `Flow`s, writes are `suspend` functions.
+- **Local storage:** Room (`pets`, `care_tasks` and `care_logs` tables, version 4 with a migration for each step) behind `PetRepository`, `CareTaskRepository` and `CareLogRepository`. Reads are `Flow`s, writes are `suspend` functions. Reminder settings in Preferences DataStore (`ReminderSettingsStore`).
 - **Network:** Retrofit `DogApiService` behind `BreedRepository`, which maps `BreedDto` to `Breed`.
 - **Dependencies:** a small `AppContainer` built in `PetCareApplication` creates the database and repositories once; `AppViewModelProvider` builds the ViewModels.
 - **Background work:** WorkManager. One unique `OneTimeWorkRequest` per task (`reminder-<taskId>`); `ReminderWorker` re-reads the task before notifying. See "Reminders" above.
@@ -130,8 +138,9 @@ app/src/main/java/com/usj/petcare/
   ui/tasks/          care task form and task row
   ui/today/          today's care, activity history
   ui/breeds/         breed guide screen
+  ui/settings/       reminder settings screen
   ui/theme/          Material 3 theme
-app/src/test/        90 unit tests (validation, schedule and reminder dates, repositories, ViewModels) with fake DAO and API
+app/src/test/        104 unit tests (validation, schedule and reminder dates, repositories, settings, ViewModels) with fake DAO and API
 ```
 
 Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0, WorkManager 2.12. minSdk 26, targetSdk 37.

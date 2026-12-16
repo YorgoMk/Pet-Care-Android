@@ -3,8 +3,10 @@ package com.usj.petcare.ui
 import androidx.lifecycle.SavedStateHandle
 import com.usj.petcare.data.repository.CareTaskRepository
 import com.usj.petcare.fakes.FakeCareTaskDao
+import com.usj.petcare.fakes.FakeReminderSettingsStore
 import com.usj.petcare.model.CareCategory
 import com.usj.petcare.model.CareTask
+import com.usj.petcare.model.ReminderSettings
 import com.usj.petcare.model.RepeatRule
 import com.usj.petcare.model.RepeatUnit
 import com.usj.petcare.ui.navigation.PetCareDestinations
@@ -128,5 +130,26 @@ class CareTaskFormViewModelTest {
         vm.onReminderEnabledChange(false)
         vm.save()
         assertNull(repository.getTask(id)!!.reminderTime)
+    }
+
+    @Test
+    fun newTaskUsesTheDefaultTimeFromSettings() {
+        val settings = FakeReminderSettingsStore(ReminderSettings(defaultTime = LocalTime.of(7, 30)))
+        val vm = CareTaskFormViewModel(handle(), repository, settings) { today }
+        assertEquals(LocalTime.of(7, 30), vm.uiState.value.reminderTime)
+        assertFalse(vm.uiState.value.remindersPaused)
+    }
+
+    @Test
+    fun editingKeepsTheTasksOwnTimeAndShowsWhenRemindersArePaused() = runTest {
+        val id = repository.saveTask(
+            CareTask(0, 7, "Pill", CareCategory.MEDICATION, RepeatRule(1, RepeatUnit.DAY), today, today,
+                reminderTime = LocalTime.of(21, 0)),
+            today
+        )
+        val settings = FakeReminderSettingsStore(ReminderSettings(enabled = false, defaultTime = LocalTime.of(7, 30)))
+        val vm = CareTaskFormViewModel(handle(id), repository, settings) { today }
+        assertEquals(LocalTime.of(21, 0), vm.uiState.value.reminderTime)
+        assertTrue(vm.uiState.value.remindersPaused)
     }
 }
