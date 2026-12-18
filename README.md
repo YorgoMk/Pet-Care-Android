@@ -4,6 +4,12 @@ Android app for pet owners who want one place for their pets' profiles, routine 
 
 Android Development course project · Group 4 · Yorgo Moukarzel and Maria Moussallem
 
+## Project idea and intended users
+
+Pet owners who look after one or more pets have to remember feeding, grooming, flea and worm treatments and vet check-ups, each on its own schedule. Today those details live in notes, messages and memory, so routine care gets missed or done twice. Pet Care keeps each pet's profile, its repeating care tasks, a daily checklist with a history of what was done, and reminders in one app that works offline.
+
+It is meant for everyday pet owners and families who share the care of a pet. It is not a veterinary tool: see [Scope](#scope).
+
 ## Status
 
 | Feature | Owner | Status |
@@ -15,7 +21,7 @@ Android Development course project · Group 4 · Yorgo Moukarzel and Maria Mouss
 | Reminders | Maria | Done |
 | Settings | Maria | Done |
 
-A short demo video is in [`docs/demo.mp4`](docs/demo.mp4).
+A short demo video of the full app is in [`docs/demo.mp4`](docs/demo.mp4). An installable APK is attached to the [latest release](https://github.com/YorgoMk/Pet-Care-Android/releases/latest).
 
 ## How to run
 
@@ -115,7 +121,7 @@ Requirements: Android Studio (recent stable version) and an emulator or phone wi
 ## Technical design
 
 - **UI:** Jetpack Compose with Material 3. Each screen is a stateless composable that receives a UI state and callbacks; a small `Route` composable connects it to its ViewModel.
-- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `today`, `history`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
+- **Navigation:** one Activity and a Navigation Compose `NavHost`. Routes: `pets` (start), `pets/add`, `pets/{petId}`, `pets/{petId}/edit`, `pets/{petId}/tasks/add`, `pets/{petId}/tasks/{taskId}`, `today`, `history`, `settings`, `breed-guide`. Only the NavHost calls `navigate()` and `popBackStack()`.
 - **State:** one ViewModel per screen, exposing `StateFlow`; work runs in `viewModelScope`.
 - **Local storage:** Room (`pets`, `care_tasks` and `care_logs` tables, version 4 with a migration for each step) behind `PetRepository`, `CareTaskRepository` and `CareLogRepository`. Reads are `Flow`s, writes are `suspend` functions. Reminder settings in Preferences DataStore (`ReminderSettingsStore`).
 - **Network:** Retrofit `DogApiService` behind `BreedRepository`, which maps `BreedDto` to `Breed`.
@@ -145,15 +151,36 @@ app/src/test/        112 unit tests (validation, schedule and reminder dates, re
 
 Built with Kotlin 2.2, AGP 9.4, Compose BOM 2026.02, Navigation 2.10, Room 2.8 (KSP), Retrofit 3.0, WorkManager 2.12. minSdk 26, targetSdk 37.
 
-## Team workflow
+## Team members and contributions
 
-- One short-lived branch per feature (`feature/yorgo-pet-profiles`, `feature/maria-breed-guide`), merged through a pull request reviewed by the other member.
+| Member | Built | Pull requests |
+|---|---|---|
+| **Yorgo Moukarzel** | Project setup (Gradle version catalog, Compose, Room with KSP, theme), navigation graph and the manual dependency container; pet profiles (Room table, repository, list/detail/form screens, validation); care tasks and recurrence (`CareSchedule` date logic, `care_tasks` table and migration 1→2, task form with Next due preview); breed guide review fixes; README, screenshots and slides. Reviewed and tested Maria's PRs on the emulator. | #9, #11, #12, #13, #16, #19 |
+| **Maria Moussallem** | Dog breed guide (Retrofit/Gson client for TheDogAPI, API key interceptor, loading/empty/error states with Retry); today's care and activity history (`care_logs` table, one completion per occurrence, undo); reminders (WorkManager, notification permission, rescheduling on every change); reminder settings (DataStore); the 13-step device checklist and the fix for editing a task after marking it done. Reviewed Yorgo's PRs. | #10, #14, #15, #17, #18, #20 |
+
+### Workflow
+
+- One issue and one short-lived branch per work package, merged through a pull request reviewed by the other member; changes to the other member's files are listed in each pull request.
 - Secrets stay in `local.properties`, which is never committed.
+- The final report, with user flows, architecture and the device checklist, is in [`docs/report/Pet-Care-Final-Report.pdf`](docs/report/Pet-Care-Final-Report.pdf).
 
-| Owner | Work package |
-|---|---|
-| Yorgo | App setup and navigation · pet profiles · care tasks and recurrence |
-| Maria | Breed guide (API) · today's care and activity log · reminders · settings |
+## Known limitations and future improvements
+
+**Limitations**
+
+- **Approximate reminders.** WorkManager does not promise an exact time; Android may delay a reminder by a few minutes in Doze or battery saver.
+- **Breed guide needs the internet.** Search results are not cached. Everything else (pets, tasks, the log, reminders, settings) works offline.
+- **Dogs only.** TheDogAPI covers dog breeds; other species have no breed guide.
+- **API key inside the app.** The free key is built into the APK, which is acceptable only because it is a free, rate-limited key.
+- **No instrumented tests.** 112 unit tests run on the computer; behaviour on a device is covered by a manual checklist.
+
+**Future improvements**
+
+- Exact-time reminders as an option, with the `SCHEDULE_EXACT_ALARM` permission.
+- Cache breed results in Room so the guide also works offline, and add TheCatAPI for cats.
+- Photos on pet profiles and export of the care history (PDF or CSV) to show a vet.
+- Sharing a pet between family members, which would need an account and a backend.
+- Compose UI tests and Room migration tests on a device.
 
 ## Scope
 
